@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../providers/patient_provider.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../sharing/screens/share_records_screen.dart';
 import '../widgets/allergy_card.dart';
 import 'edit_profile_screen.dart';
 
@@ -209,6 +211,48 @@ class PatientProfileScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Share Records Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const ShareRecordsScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.share_rounded, size: 18),
+                      label: const Text('Share Medical Records'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Sign Out Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        await context.read<AuthProvider>().signOut();
+                      },
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('Sign Out of Patient Account'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
                       ),
                     ),
                   ),

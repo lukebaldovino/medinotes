@@ -1,21 +1,11 @@
 import 'package:sqflite/sqflite.dart';
+import 'database_tables.dart';
 
 /// A single forward-only schema change that upgrades the database from
 /// [fromVersion] to `fromVersion + 1`.
-///
-/// Migrations run inside a transaction opened by the caller, so [migrate] must
-/// not commit or roll back. Every migration owned by the app must be listed in
-/// [DatabaseMigrations.all]; the upgrade path fails loudly when a step is
-/// missing rather than leaving the schema at an unknown version.
 class DatabaseMigration {
-  /// Schema version this migration upgrades *from*. It produces
-  /// `fromVersion + 1`.
   final int fromVersion;
-
-  /// Short human-readable description used in logs and error messages.
   final String description;
-
-  /// Applies the schema change to [db].
   final Future<void> Function(Database db) migrate;
 
   const DatabaseMigration({
@@ -24,45 +14,99 @@ class DatabaseMigration {
     required this.migrate,
   });
 
-  /// The schema version this migration produces.
   int get toVersion => fromVersion + 1;
 }
 
-/// The ordered set of migrations that bring a user's database up to
-/// [latestVersion].
-///
-/// Bumping the database version requires adding a matching [DatabaseMigration]
-/// here; [DatabaseMigrations.buildPath] throws when one is absent.
 class DatabaseMigrations {
   DatabaseMigrations._();
 
-  /// Schema version produced by applying every migration in [all].
-  ///
-  /// Version 1 is the initial schema created by `onCreate`, so there is no
-  /// migration that produces it.
-  static const int latestVersion = 1;
+  /// Target schema version.
+  static const int latestVersion = 2;
 
-  /// All migrations known to the app, ordered by [DatabaseMigration.fromVersion].
-  ///
-  /// Empty today because version 1 is the only released schema. Add entries
-  /// here as the schema evolves; each must upgrade exactly one version.
-  static const List<DatabaseMigration> all = <DatabaseMigration>[];
+  /// Ordered list of migrations.
+  static final List<DatabaseMigration> all = <DatabaseMigration>[
+    DatabaseMigration(
+      fromVersion: 1,
+      description: 'Add users, user_id linkages, and sharing_sessions tables for multi-role security',
+      migrate: (Database db) async {
+        // 1. Create Users Table
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS ${DatabaseTables.tableUsers} (
+            ${DatabaseTables.colUserId} INTEGER PRIMARY KEY AUTOINCREMENT,
+            ${DatabaseTables.colUserEmail} TEXT NOT NULL UNIQUE,
+            ${DatabaseTables.colUserPasswordHash} TEXT NOT NULL,
+            ${DatabaseTables.colUserPasswordSalt} TEXT NOT NULL,
+            ${DatabaseTables.colUserRole} TEXT NOT NULL,
+            ${DatabaseTables.colUserCreatedAt} TEXT NOT NULL
+          );
+        ''');
 
-  /// Returns the migrations needed to move from [oldVersion] to [newVersion],
-  /// in the order they must be applied.
-  ///
-  /// Throws [StateError] when a required step is missing, when two migrations
-  /// claim the same source version, or when the path cannot reach
-  /// [newVersion]. Failing loudly here is deliberate: silently skipping a step
-  /// would leave the schema out of sync with the code that reads it.
+        // 2. Add user_id column to patients table
+        try {
+          await db.execute('''
+            ALTER TABLE ${DatabaseTables.tablePatients}
+            ADD COLUMN ${DatabaseTables.colPatientUserId} INTEGER REFERENCES ${DatabaseTables.tableUsers} (${DatabaseTables.colUserId}) ON DELETE CASCADE;
+          ''');
+        } catch (_) {}
+
+        // 3. Add user_id column to doctors table
+        try {
+          await db.execute('''
+            ALTER TABLE ${DatabaseTables.tableDoctors}
+            ADD COLUMN ${DatabaseTables.colDoctorUserId} INTEGER REFERENCES ${DatabaseTables.tableUsers} (${DatabaseTables.colUserId}) ON DELETE SET NULL;
+          ''');
+        } catch (_) {}
+
+        // 4. Create Sharing Sessions Table
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS ${DatabaseTables.tableSharingSessions} (
+            ${DatabaseTables.colSessionId} INTEGER PRIMARY KEY AUTOINCREMENT,
+            ${DatabaseTables.colSessionPatientId} INTEGER NOT NULL,
+            ${DatabaseTables.colSessionAccessCode} TEXT NOT NULL UNIQUE,
+            ${DatabaseTables.colSessionDoctorId} INTEGER,
+            ${DatabaseTables.colSessionExpiresAt} TEXT NOT NULL,
+            ${DatabaseTables.colSessionIsRevoked} INTEGER NOT NULL DEFAULT 0,
+            ${DatabaseTables.colSessionCreatedAt} TEXT NOT NULL,
+            FOREIGN KEY (${DatabaseTables.colSessionPatientId}) 
+              REFERENCES ${DatabaseTables.tablePatients} (${DatabaseTables.colPatientId}) ON DELETE CASCADE,
+            FOREIGN KEY (${DatabaseTables.colSessionDoctorId}) 
+              REFERENCES ${DatabaseTables.tableDoctors} (${DatabaseTables.colDoctorId}) ON DELETE SET NULL
+          );
+        ''');
+
+        // 5. Create Shared Records Junction Table
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS ${DatabaseTables.tableSharedRecords} (
+            ${DatabaseTables.colSharedSessionId} INTEGER NOT NULL,
+            ${DatabaseTables.colSharedRecordId} INTEGER NOT NULL,
+            PRIMARY KEY (${DatabaseTables.colSharedSessionId}, ${DatabaseTables.colSharedRecordId}),
+            FOREIGN KEY (${DatabaseTables.colSharedSessionId}) 
+              REFERENCES ${DatabaseTables.tableSharingSessions} (${DatabaseTables.colSessionId}) ON DELETE CASCADE,
+            FOREIGN KEY (${DatabaseTables.colSharedRecordId}) 
+              REFERENCES ${DatabaseTables.tableMedicalRecords} (${DatabaseTables.colRecordId}) ON DELETE CASCADE
+          );
+        ''');
+
+        // Indexes
+        await db.execute('''
+          CREATE INDEX IF NOT EXISTS idx_users_email 
+          ON ${DatabaseTables.tableUsers} (${DatabaseTables.colUserEmail});
+        ''');
+        await db.execute('''
+          CREATE INDEX IF NOT EXISTS idx_sharing_sessions_code 
+          ON ${DatabaseTables.tableSharingSessions} (${DatabaseTables.colSessionAccessCode});
+        ''');
+      },
+    ),
+  ];
+
   static List<DatabaseMigration> buildPath({
     required int oldVersion,
     required int newVersion,
   }) {
     if (newVersion < oldVersion) {
       throw StateError(
-        'Cannot downgrade database from version $oldVersion to $newVersion. '
-        'Destructive downgrades are not supported.',
+        'Cannot downgrade database from version $oldVersion to $newVersion.',
       );
     }
 
@@ -73,8 +117,7 @@ class DatabaseMigrations {
       final existing = bySourceVersion[migration.fromVersion];
       if (existing != null) {
         throw StateError(
-          'Duplicate migrations from version ${migration.fromVersion}: '
-          '"${existing.description}" and "${migration.description}".',
+          'Duplicate migrations from version ${migration.fromVersion}.',
         );
       }
       bySourceVersion[migration.fromVersion] = migration;
@@ -85,9 +128,7 @@ class DatabaseMigrations {
       final migration = bySourceVersion[version];
       if (migration == null) {
         throw StateError(
-          'Missing database migration from version $version to ${version + 1}. '
-          'Add a DatabaseMigration to DatabaseMigrations.all, or the installed '
-          'schema will not match this build.',
+          'Missing database migration from version $version to ${version + 1}.',
         );
       }
       path.add(migration);

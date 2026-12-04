@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medinotes/core/database/database_migrations.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Builds a migration whose body is a no-op; the path logic never invokes it.
 DatabaseMigration _noopMigration(int fromVersion, String description) {
   return DatabaseMigration(
     fromVersion: fromVersion,
@@ -14,8 +13,6 @@ DatabaseMigration _noopMigration(int fromVersion, String description) {
 void main() {
   group('DatabaseMigrations.buildPath', () {
     test('shipped migration list covers every version up to latestVersion', () {
-      // With an empty list this is trivially true, but once a migration is
-      // added this guards against forgetting to raise latestVersion.
       final path = DatabaseMigrations.buildPath(
         oldVersion: 1,
         newVersion: DatabaseMigrations.latestVersion,
@@ -43,15 +40,14 @@ void main() {
     });
 
     test('throws a named error when a version step is missing', () {
-      // latestVersion is 1, so asking to reach 2 with no registered migration
-      // must fail loudly rather than leave the schema stale.
+      // Asking to reach version 3 when 2 -> 3 is missing must fail loudly
       expect(
-        () => DatabaseMigrations.buildPath(oldVersion: 1, newVersion: 2),
+        () => DatabaseMigrations.buildPath(oldVersion: 1, newVersion: 3),
         throwsA(
           isA<StateError>().having(
             (e) => e.message,
             'message',
-            allOf(contains('Missing database migration'), contains('version 1')),
+            allOf(contains('Missing database migration'), contains('version 2')),
           ),
         ),
       );
@@ -67,8 +63,6 @@ void main() {
 
   group('buildPath ordering', () {
     test('produces steps in ascending source version order', () {
-      // Exercise the algorithm directly with a synthetic list, since the shipped
-      // list is empty until the next schema change lands.
       final synthetic = <DatabaseMigration>[
         _noopMigration(3, 'v3 -> v4'),
         _noopMigration(1, 'v1 -> v2'),

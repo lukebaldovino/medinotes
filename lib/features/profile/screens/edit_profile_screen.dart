@@ -216,6 +216,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 initialValue: _selectedSex,
+                isExpanded: true,
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -230,7 +231,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 items: AppConstants.sexOptions.map((sex) {
-                  return DropdownMenuItem(value: sex, child: Text(sex));
+                  return DropdownMenuItem(
+                    value: sex,
+                    child: Text(sex, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  );
                 }).toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedSex = val);
@@ -260,7 +264,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 initialValue: _selectedBloodType,
-                hint: const Text('Select Blood Type (Optional)'),
+                isExpanded: true,
+                hint: const Text(
+                  'Select Blood Type (Optional)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -275,7 +284,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 items: AppConstants.bloodTypes.map((type) {
-                  return DropdownMenuItem(value: type, child: Text(type));
+                  return DropdownMenuItem(
+                    value: type,
+                    child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  );
                 }).toList(),
                 onChanged: (val) {
                   setState(() => _selectedBloodType = val);
