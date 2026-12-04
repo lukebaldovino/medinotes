@@ -36,6 +36,8 @@ class DoctorDashboardProvider with ChangeNotifier {
   List<SharedSessionSummary> _activeSessions = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int? _currentDoctorId;
+  String? _currentDoctorName;
 
   DoctorDashboardProvider({DatabaseHelper? dbHelper})
       : _dbHelper = dbHelper ?? DatabaseHelper.instance;
@@ -43,6 +45,40 @@ class DoctorDashboardProvider with ChangeNotifier {
   List<SharedSessionSummary> get activeSessions => _activeSessions;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  int? get currentDoctorId => _currentDoctorId;
+  String? get currentDoctorName => _currentDoctorName;
+
+  /// Resolves the `doctors.id` and `doctors.full_name` linked to [userId].
+  Future<int?> resolveDoctorForUser(String? userId) async {
+    final parsedUserId = userId != null ? int.tryParse(userId) : null;
+    if (parsedUserId == null) return _currentDoctorId;
+
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DatabaseTables.tableDoctors,
+      columns: [DatabaseTables.colDoctorId, DatabaseTables.colDoctorFullName],
+      where: '${DatabaseTables.colDoctorUserId} = ?',
+      whereArgs: [parsedUserId],
+      limit: 1,
+    );
+
+    if (rows.isNotEmpty) {
+      _currentDoctorId = rows.first[DatabaseTables.colDoctorId] as int?;
+      _currentDoctorName = rows.first[DatabaseTables.colDoctorFullName] as String?;
+    }
+    return _currentDoctorId;
+  }
+
+  Future<void> loadSharedRecordsForUser(String? userId) async {
+    final doctorId = await resolveDoctorForUser(userId);
+    if (doctorId == null) {
+      _activeSessions = [];
+      _errorMessage = 'No doctor profile is linked to this account.';
+      notifyListeners();
+      return;
+    }
+    await loadSharedRecordsForDoctor(doctorId);
+  }
 
   Future<void> loadSharedRecordsForDoctor(int doctorId) async {
     _isLoading = true;
@@ -53,9 +89,15 @@ class DoctorDashboardProvider with ChangeNotifier {
       final db = await _dbHelper.database;
       final nowIso = DateTime.now().toIso8601String();
 
-      // Query active, non-revoked sessions bound to doctorId or matching active sessions
+      // Alias sharing_sessions columns explicitly so p.id / p.created_at do not
+      // overwrite ss.id / ss.created_at in the joined row map.
       final sessionRows = await db.rawQuery('''
-        SELECT ss.*, p.*
+        SELECT
+          p.*,
+          ss.${DatabaseTables.colSessionId} AS session_id,
+          ss.${DatabaseTables.colSessionAccessCode} AS session_access_code,
+          ss.${DatabaseTables.colSessionExpiresAt} AS session_expires_at,
+          ss.${DatabaseTables.colSessionIsRevoked} AS session_is_revoked
         FROM ${DatabaseTables.tableSharingSessions} ss
         JOIN ${DatabaseTables.tablePatients} p ON ss.${DatabaseTables.colSessionPatientId} = p.${DatabaseTables.colPatientId}
         WHERE (ss.${DatabaseTables.colSessionDoctorId} = ? OR ss.${DatabaseTables.colSessionDoctorId} IS NULL)
@@ -67,10 +109,10 @@ class DoctorDashboardProvider with ChangeNotifier {
       final List<SharedSessionSummary> summaries = [];
 
       for (final row in sessionRows) {
-        final sessionId = row[DatabaseTables.colSessionId] as int;
-        final accessCode = row[DatabaseTables.colSessionAccessCode] as String;
-        final expiresAt = DateTime.parse(row[DatabaseTables.colSessionExpiresAt] as String);
-        final isRevoked = (row[DatabaseTables.colSessionIsRevoked] as int) == 1;
+        final sessionId = row['session_id'] as int;
+        final accessCode = row['session_access_code'] as String;
+        final expiresAt = DateTime.parse(row['session_expires_at'] as String);
+        final isRevoked = (row['session_is_revoked'] as int) == 1;
 
         final patient = Patient.fromMap(row);
 

@@ -11,6 +11,7 @@ class CustomTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final int maxLines;
   final bool readOnly;
+  final bool obscureText;
   final VoidCallback? onTap;
   final bool requiredField;
   final TextCapitalization textCapitalization;
@@ -26,6 +27,7 @@ class CustomTextField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.maxLines = 1,
     this.readOnly = false,
+    this.obscureText = false,
     this.onTap,
     this.requiredField = false,
     this.textCapitalization = TextCapitalization.none,
@@ -64,8 +66,9 @@ class CustomTextField extends StatelessWidget {
           controller: controller,
           validator: validator,
           keyboardType: keyboardType,
-          maxLines: maxLines,
+          maxLines: obscureText ? 1 : maxLines,
           readOnly: readOnly,
+          obscureText: obscureText,
           onTap: onTap,
           textCapitalization: textCapitalization,
           style: const TextStyle(

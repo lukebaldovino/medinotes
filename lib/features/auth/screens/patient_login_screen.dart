@@ -156,6 +156,7 @@ class _PatientLoginScreenState extends State<PatientLoginScreen> {
                   label: 'Password',
                   hint: '••••••••',
                   prefixIcon: Icons.lock_outline_rounded,
+                  obscureText: _obscurePassword,
                   requiredField: true,
                   suffixIcon: IconButton(
                     icon: Icon(

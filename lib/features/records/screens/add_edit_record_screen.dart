@@ -135,18 +135,17 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
 
   Future<void> _pickPdf() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final picked = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
       );
 
-      if (result != null && result.files.single.path != null) {
-        final path = result.files.single.path!;
-        final file = File(path);
+      if (picked != null && picked.path != null) {
+        final file = File(picked.path!);
         if (await file.exists()) {
           setState(() {
             _newPickedFile = file;
-            _newPickedFileName = result.files.single.name;
+            _newPickedFileName = picked.name;
             _newPickedFileType = 'pdf';
             _removedExistingAttachment = false;
           });

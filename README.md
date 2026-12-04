@@ -24,12 +24,12 @@ MediNotes provides patients with a portable, private, and offline-first vault fo
 - **UI Framework & Theming**: Material 3 Design (`material_ui: ^1.1.0`)
 - **State Management**: [`provider: ^6.1.2`](https://pub.dev/packages/provider)
 - **Local Database**: [`sqflite: ^2.4.1`](https://pub.dev/packages/sqflite) with [`path: ^1.9.1`](https://pub.dev/packages/path)
-- **Authentication & Security**: [`crypto: ^3.0.6`](https://pub.dev/packages/crypto) (salted SHA-256 hashing) and [`flutter_secure_storage: ^9.2.2`](https://pub.dev/packages/flutter_secure_storage) (session persistence)
-- **QR Code Sharing**: [`qr_flutter: ^4.1.0`](https://pub.dev/packages/qr_flutter) & [`mobile_scanner: ^6.0.0`](https://pub.dev/packages/mobile_scanner)
+- **Authentication & Security**: [`crypto: ^3.0.6`](https://pub.dev/packages/crypto) (salted SHA-256 hashing) and [`flutter_secure_storage: ^11.2.0`](https://pub.dev/packages/flutter_secure_storage) (session persistence)
+- **QR Code Sharing**: [`qr_flutter: ^4.1.0`](https://pub.dev/packages/qr_flutter)
 - **Local File Storage**: [`path_provider: ^2.1.5`](https://pub.dev/packages/path_provider)
-- **Document Selection**: [`file_picker: ^8.1.7`](https://pub.dev/packages/file_picker)
+- **Document Selection**: [`file_picker: ^13.4.1`](https://pub.dev/packages/file_picker)
 - **Image Selection**: [`image_picker: ^1.1.2`](https://pub.dev/packages/image_picker)
-- **Document Viewing**: [`open_filex: ^4.6.0`](https://pub.dev/packages/open_filex)
+- **Document Viewing**: [`open_filex: ^5.0.0`](https://pub.dev/packages/open_filex)
 - **Date Formatting**: [`intl: ^0.20.2`](https://pub.dev/packages/intl)
 
 ---

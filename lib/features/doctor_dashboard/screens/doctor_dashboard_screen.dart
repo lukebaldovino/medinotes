@@ -31,17 +31,31 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     super.dispose();
   }
 
-  void _refreshDashboard() {
-    // Default doctor ID for demo account = 1 (Dr. Maria Santos)
-    context.read<DoctorDashboardProvider>().loadSharedRecordsForDoctor(1);
+  Future<void> _refreshDashboard() async {
+    final userId = context.read<AuthProvider>().userId;
+    await context.read<DoctorDashboardProvider>().loadSharedRecordsForUser(userId);
   }
 
   Future<void> _claimCode() async {
     final code = _codeController.text.trim();
     if (code.isEmpty) return;
 
+    final userId = context.read<AuthProvider>().userId;
     final provider = context.read<DoctorDashboardProvider>();
-    final success = await provider.claimAccessCode(code: code, doctorId: 1);
+    final doctorId = provider.currentDoctorId ?? await provider.resolveDoctorForUser(userId);
+    if (doctorId == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No doctor profile is linked to this account.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
+
+    final success = await provider.claimAccessCode(code: code, doctorId: doctorId);
 
     if (mounted) {
       if (success) {
@@ -130,9 +144,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Dr. Maria Santos, MD',
-                            style: TextStyle(
+                          Text(
+                            doctorProvider.currentDoctorName ?? 'Healthcare Provider',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
