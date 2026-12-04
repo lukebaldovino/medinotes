@@ -75,7 +75,14 @@ class QrCodeDisplayDialog extends StatelessWidget {
                   version: QrVersions.auto,
                   size: 200.0,
                   backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
+                  eyeStyle: const QrEyeStyle(
+                    eyeShape: QrEyeShape.square,
+                    color: AppColors.primary,
+                  ),
+                  dataModuleStyle: const QrDataModuleStyle(
+                    dataModuleShape: QrDataModuleShape.square,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ),
