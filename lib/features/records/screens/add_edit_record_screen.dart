@@ -450,6 +450,7 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
               const SizedBox(height: 6),
               DropdownButtonFormField<int>(
                 initialValue: _selectedCategoryId,
+                isExpanded: true,
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -466,7 +467,11 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
                 items: categories.map((cat) {
                   return DropdownMenuItem<int>(
                     value: cat.id,
-                    child: Text(cat.name),
+                    child: Text(
+                      cat.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   );
                 }).toList(),
                 onChanged: (val) {

@@ -1,9 +1,19 @@
 class DatabaseTables {
   DatabaseTables._();
 
+  // Users Table
+  static const String tableUsers = 'users';
+  static const String colUserId = 'id';
+  static const String colUserEmail = 'email';
+  static const String colUserPasswordHash = 'password_hash';
+  static const String colUserPasswordSalt = 'password_salt';
+  static const String colUserRole = 'role';
+  static const String colUserCreatedAt = 'created_at';
+
   // Patients Table
   static const String tablePatients = 'patients';
   static const String colPatientId = 'id';
+  static const String colPatientUserId = 'user_id';
   static const String colPatientFullName = 'full_name';
   static const String colPatientBirthDate = 'birth_date';
   static const String colPatientSex = 'sex';
@@ -37,6 +47,7 @@ class DatabaseTables {
   // Doctors Table
   static const String tableDoctors = 'doctors';
   static const String colDoctorId = 'id';
+  static const String colDoctorUserId = 'user_id';
   static const String colDoctorFullName = 'full_name';
   static const String colDoctorSpecialty = 'specialty';
   static const String colDoctorClinicName = 'clinic_name';
@@ -55,4 +66,19 @@ class DatabaseTables {
   static const String colVisitDiagnosis = 'diagnosis';
   static const String colVisitNotes = 'notes';
   static const String colVisitCreatedAt = 'created_at';
+
+  // Sharing Sessions Table
+  static const String tableSharingSessions = 'sharing_sessions';
+  static const String colSessionId = 'id';
+  static const String colSessionPatientId = 'patient_id';
+  static const String colSessionAccessCode = 'access_code';
+  static const String colSessionDoctorId = 'doctor_id';
+  static const String colSessionExpiresAt = 'expires_at';
+  static const String colSessionIsRevoked = 'is_revoked';
+  static const String colSessionCreatedAt = 'created_at';
+
+  // Shared Records Junction Table
+  static const String tableSharedRecords = 'shared_records';
+  static const String colSharedSessionId = 'sharing_session_id';
+  static const String colSharedRecordId = 'record_id';
 }

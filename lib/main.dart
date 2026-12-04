@@ -4,7 +4,12 @@ import 'package:provider/provider.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_constants.dart';
 import 'core/database/database_helper.dart';
+import 'features/auth/providers/auth_provider.dart';
+import 'features/auth/screens/role_selection_screen.dart';
+import 'features/doctor_dashboard/providers/doctor_dashboard_provider.dart';
+import 'features/doctor_dashboard/screens/doctor_dashboard_screen.dart';
 import 'features/navigation/main_navigation_screen.dart';
+import 'features/sharing/providers/sharing_provider.dart';
 import 'providers/doctor_provider.dart';
 import 'providers/patient_provider.dart';
 import 'providers/record_provider.dart';
@@ -27,6 +32,9 @@ class MediNotesApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
+          create: (_) => AuthProvider()..checkSession(),
+        ),
+        ChangeNotifierProvider(
           create: (_) => PatientProvider()..loadProfile(),
         ),
         ChangeNotifierProvider(
@@ -37,6 +45,12 @@ class MediNotesApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => VisitProvider()..loadVisits(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => DoctorDashboardProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SharingProvider(),
         ),
       ],
       child: MaterialApp(
@@ -57,8 +71,37 @@ class MediNotesApp extends StatelessWidget {
             centerTitle: false,
           ),
         ),
-        home: const MainNavigationScreen(),
+        home: const AuthWrapper(),
       ),
     );
+  }
+}
+
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+
+    if (!authProvider.isInitialized) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (!authProvider.isAuthenticated) {
+      return const RoleSelectionScreen();
+    }
+
+    if (authProvider.isDoctor) {
+      return const DoctorDashboardScreen();
+    }
+
+    // Default to Patient Main Navigation
+    return const MainNavigationScreen();
   }
 }

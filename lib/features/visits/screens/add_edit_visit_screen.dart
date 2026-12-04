@@ -195,6 +195,7 @@ class _AddEditVisitScreenState extends State<AddEditVisitScreen> {
               const SizedBox(height: 6),
               DropdownButtonFormField<int?>(
                 initialValue: _selectedDoctorId,
+                isExpanded: true,
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -208,17 +209,26 @@ class _AddEditVisitScreenState extends State<AddEditVisitScreen> {
                     borderSide: const BorderSide(color: AppColors.border),
                   ),
                 ),
-                hint: const Text('None / External Doctor'),
+                hint: const Text(
+                  'None / External Doctor',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 items: [
                   const DropdownMenuItem<int?>(
                     value: null,
-                    child: Text('None / External Doctor'),
+                    child: Text(
+                      'None / External Doctor',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   ...doctors.map((doc) {
                     return DropdownMenuItem<int?>(
                       value: doc.id,
                       child: Text(
                         '${doc.fullName} (${doc.specialty})',
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     );
