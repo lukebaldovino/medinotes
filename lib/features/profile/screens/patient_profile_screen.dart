@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/empty_state_view.dart';
-import '../../../core/widgets/patient_avatar.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../providers/patient_provider.dart';
 import '../../app_lock/widgets/app_lock_settings_card.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -105,7 +105,7 @@ class PatientProfileScreen extends StatelessWidget {
                               ),
                             );
                           },
-                          child: PatientAvatar(
+                          child: ProfileAvatar(
                             radius: 40,
                             initials: provider.initials,
                             imagePath: patient.profileImagePath,

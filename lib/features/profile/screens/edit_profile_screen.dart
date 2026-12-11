@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,10 +8,10 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/custom_text_field.dart';
-import '../../../core/widgets/patient_avatar.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../models/patient.dart';
 import '../../../providers/patient_provider.dart';
-import '../../app_lock/providers/app_lock_provider.dart';
+import '../../profile_photo/profile_photo_picker.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Patient? patient;
@@ -106,93 +105,36 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  Future<void> _pickPhoto(ImageSource source) async {
-    context.skipNextAppLock();
-    try {
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 80,
-        preferredCameraDevice: CameraDevice.front,
-      );
-      if (picked == null || !mounted) return;
-      setState(() {
-        _pickedPhoto = File(picked.path);
-        _removePhoto = false;
-      });
-    } on PlatformException catch (e) {
-      if (!mounted) return;
-      final isDenied = e.code == 'camera_access_denied';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isDenied
-                ? 'Camera access denied. Allow camera permission in system settings, or choose a photo from the gallery.'
-                : 'Failed to select photo: ${e.message ?? e.code}',
-          ),
-          backgroundColor: AppColors.warning,
-        ),
-      );
-    }
-  }
+  Future<void> _changePhoto() async {
+    final action = await showProfilePhotoOptions(context, hasPhoto: _hasPhoto);
+    if (action == null || !mounted) return;
 
-  void _showPhotoOptions() {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
-                title: const Text('Choose from Gallery'),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _pickPhoto(ImageSource.gallery);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined, color: AppColors.primary),
-                title: const Text('Take a Photo'),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _pickPhoto(ImageSource.camera);
-                },
-              ),
-              if (_hasPhoto)
-                ListTile(
-                  leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                  title: const Text(
-                    'Remove Photo',
-                    style: TextStyle(color: AppColors.error),
-                  ),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    setState(() {
-                      _pickedPhoto = null;
-                      _removePhoto = true;
-                    });
-                  },
-                ),
-            ],
-          ),
-        );
-      },
+    if (action == ProfilePhotoAction.remove) {
+      setState(() {
+        _pickedPhoto = null;
+        _removePhoto = true;
+      });
+      return;
+    }
+
+    final cropped = await pickAndCropProfilePhoto(
+      context,
+      action == ProfilePhotoAction.camera ? ImageSource.camera : ImageSource.gallery,
     );
+    if (cropped == null || !mounted) return;
+    setState(() {
+      _pickedPhoto = cropped;
+      _removePhoto = false;
+    });
   }
 
   Widget _buildPhotoPicker(String initials) {
     return Center(
       child: GestureDetector(
-        onTap: _showPhotoOptions,
+        onTap: _changePhoto,
         child: Stack(
           children: [
-            PatientAvatar(
+            ProfileAvatar(
               radius: 48,
               initials: initials,
               previewFile: _pickedPhoto,
@@ -298,7 +240,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
-                  onPressed: _showPhotoOptions,
+                  onPressed: _changePhoto,
                   child: Text(_hasPhoto ? 'Change Photo' : 'Add Photo'),
                 ),
               ),

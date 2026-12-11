@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../models/doctor.dart';
 import '../../../providers/doctor_provider.dart';
 import '../../visits/screens/add_edit_visit_screen.dart';
@@ -76,17 +77,12 @@ class DoctorDetailsScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  CircleAvatar(
+                  ProfileAvatar(
                     radius: 44,
+                    initials: _getInitials(currentDoctor.fullName),
+                    imagePath: currentDoctor.imagePath,
                     backgroundColor: AppColors.primaryContainer,
-                    child: Text(
-                      _getInitials(currentDoctor.fullName),
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    foregroundColor: AppColors.primary,
                   ),
                   const SizedBox(height: 16),
                   Text(

@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../constants/app_colors.dart';
 import '../storage/file_storage_service.dart';
 
-/// Circular patient avatar that shows the saved profile photo, an unsaved
-/// [previewFile] (e.g. a freshly picked photo), or the patient's initials.
-class PatientAvatar extends StatefulWidget {
+/// Circular avatar (patients and doctors) that shows the saved profile photo, an unsaved
+/// [previewFile] (e.g. a freshly picked photo), or the person's initials.
+class ProfileAvatar extends StatefulWidget {
   /// Relative path of the saved photo (as stored in SQLite).
   final String? imagePath;
 
@@ -19,7 +19,7 @@ class PatientAvatar extends StatefulWidget {
   final Color backgroundColor;
   final Color foregroundColor;
 
-  const PatientAvatar({
+  const ProfileAvatar({
     super.key,
     required this.initials,
     this.imagePath,
@@ -30,10 +30,10 @@ class PatientAvatar extends StatefulWidget {
   });
 
   @override
-  State<PatientAvatar> createState() => _PatientAvatarState();
+  State<ProfileAvatar> createState() => _ProfileAvatarState();
 }
 
-class _PatientAvatarState extends State<PatientAvatar> {
+class _ProfileAvatarState extends State<ProfileAvatar> {
   Future<File?>? _savedFile;
 
   @override
@@ -43,7 +43,7 @@ class _PatientAvatarState extends State<PatientAvatar> {
   }
 
   @override
-  void didUpdateWidget(covariant PatientAvatar oldWidget) {
+  void didUpdateWidget(covariant ProfileAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.imagePath != widget.imagePath) {
       _savedFile = _resolveSavedFile();

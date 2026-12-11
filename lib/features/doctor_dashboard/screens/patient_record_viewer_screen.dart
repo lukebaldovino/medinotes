@@ -4,6 +4,7 @@ import 'package:open_filex/open_filex.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/storage/file_storage_service.dart';
 import '../../../core/widgets/category_badge.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../app_lock/providers/app_lock_provider.dart';
 import '../providers/doctor_dashboard_provider.dart';
 
@@ -67,17 +68,12 @@ class PatientRecordViewerScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        CircleAvatar(
+                        ProfileAvatar(
                           radius: 26,
+                          initials: patient.fullName.isNotEmpty ? patient.fullName[0].toUpperCase() : 'P',
+                          imagePath: patient.profileImagePath,
                           backgroundColor: AppColors.primaryContainer,
-                          child: Text(
-                            patient.fullName.isNotEmpty ? patient.fullName[0].toUpperCase() : 'P',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
+                          foregroundColor: AppColors.primary,
                         ),
                         const SizedBox(width: 14),
                         Expanded(

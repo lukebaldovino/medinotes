@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/widgets/patient_avatar.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../providers/patient_provider.dart';
 import '../../../providers/record_provider.dart';
 import '../../../providers/visit_provider.dart';
@@ -82,7 +82,7 @@ class DashboardScreen extends StatelessWidget {
                         InkWell(
                           onTap: () => onNavigateToTab(3), // Navigate to Profile tab
                           borderRadius: BorderRadius.circular(24),
-                          child: PatientAvatar(
+                          child: ProfileAvatar(
                             radius: 22,
                             initials: provider.initials,
                             imagePath: patient?.profileImagePath,
