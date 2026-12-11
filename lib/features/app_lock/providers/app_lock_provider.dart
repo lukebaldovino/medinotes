@@ -19,6 +19,7 @@ class AppLockProvider with ChangeNotifier {
   bool _isLocked = false;
   bool _isAuthenticating = false;
   String? _lastError;
+  bool _lastAttemptCancelled = false;
   DateTime? _backgroundedAt;
   DateTime? _skipRequestedAt;
 
@@ -30,6 +31,9 @@ class AppLockProvider with ChangeNotifier {
   bool get isLocked => _isLocked;
   bool get isAuthenticating => _isAuthenticating;
   String? get lastError => _lastError;
+
+  /// True when the last unlock attempt was dismissed by the user (not a failure).
+  bool get lastAttemptCancelled => _lastAttemptCancelled;
 
   Future<void> initialize() async {
     try {
@@ -86,6 +90,7 @@ class AppLockProvider with ChangeNotifier {
     if (_isAuthenticating) return false;
     _isAuthenticating = true;
     _lastError = null;
+    _lastAttemptCancelled = false;
     notifyListeners();
 
     final result = await _service.authenticate('Unlock MediNotes to view your medical records');
@@ -93,6 +98,8 @@ class AppLockProvider with ChangeNotifier {
     _isAuthenticating = false;
     if (result.success) {
       _isLocked = false;
+    } else if (result.cancelled) {
+      _lastAttemptCancelled = true;
     } else {
       _lastError = result.error;
     }
@@ -121,15 +128,17 @@ class AppLockProvider with ChangeNotifier {
 
     _isAuthenticating = false;
     if (!result.success) {
-      _lastError = result.error ?? 'Authentication failed.';
+      // Backing out of the prompt is a change of mind, not an error: leave the
+      // setting as it was and say nothing.
+      _lastError = result.cancelled ? null : (result.error ?? "That didn't work. Please try again.");
       notifyListeners();
       return false;
     }
 
     try {
       await _service.setEnabled(enable);
-    } catch (e) {
-      _lastError = 'Could not save App Lock setting: $e';
+    } catch (_) {
+      _lastError = "Couldn't save the App Lock setting. Please try again.";
       notifyListeners();
       return false;
     }

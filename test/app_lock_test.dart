@@ -6,12 +6,14 @@ class FakeAppLockService extends AppLockService {
   bool enabled;
   bool deviceSupported;
   bool authSucceeds;
+  bool authCancelled;
   int authCalls = 0;
 
   FakeAppLockService({
     this.enabled = false,
     this.deviceSupported = true,
     this.authSucceeds = true,
+    this.authCancelled = false,
   });
 
   @override
@@ -26,6 +28,7 @@ class FakeAppLockService extends AppLockService {
   @override
   Future<AppLockAuthResult> authenticate(String reason) async {
     authCalls++;
+    if (authCancelled) return const AppLockAuthResult.cancelled();
     return authSucceeds
         ? const AppLockAuthResult.success()
         : const AppLockAuthResult.failure('cancelled');
@@ -128,6 +131,29 @@ void main() {
       expect(await provider.setEnabled(false), isFalse);
       expect(service.enabled, isTrue);
       expect(service.authCalls, 2);
+    });
+
+    test('cancelling the prompt when turning App Lock off is silent and changes nothing', () async {
+      final service = FakeAppLockService(enabled: true, authCancelled: true);
+      final provider = AppLockProvider(service: service);
+      await provider.initialize();
+
+      expect(await provider.setEnabled(false), isFalse);
+      expect(provider.lastError, isNull);
+      expect(provider.isEnabled, isTrue);
+      expect(service.enabled, isTrue);
+    });
+
+    test('cancelled unlock stays locked without an error message', () async {
+      final provider = AppLockProvider(
+        service: FakeAppLockService(enabled: true, authCancelled: true),
+      );
+      await provider.initialize();
+
+      expect(await provider.unlock(), isFalse);
+      expect(provider.isLocked, isTrue);
+      expect(provider.lastError, isNull);
+      expect(provider.lastAttemptCancelled, isTrue);
     });
 
     test('clearLockWithoutAuth unlocks without prompting', () async {

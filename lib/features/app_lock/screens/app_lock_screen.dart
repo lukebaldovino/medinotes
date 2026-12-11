@@ -64,6 +64,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 13, color: AppColors.error),
                   ),
+                ] else if (lock.lastAttemptCancelled) ...[
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Tap Unlock when you are ready.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  ),
                 ],
                 const SizedBox(height: 28),
                 SizedBox(
