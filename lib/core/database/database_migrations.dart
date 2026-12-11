@@ -21,7 +21,7 @@ class DatabaseMigrations {
   DatabaseMigrations._();
 
   /// Target schema version.
-  static const int latestVersion = 2;
+  static const int latestVersion = 3;
 
   /// Ordered list of migrations.
   static final List<DatabaseMigration> all = <DatabaseMigration>[
@@ -96,6 +96,24 @@ class DatabaseMigrations {
           CREATE INDEX IF NOT EXISTS idx_sharing_sessions_code 
           ON ${DatabaseTables.tableSharingSessions} (${DatabaseTables.colSessionAccessCode});
         ''');
+      },
+    ),
+    DatabaseMigration(
+      fromVersion: 2,
+      description: 'Add profile_image_path to patients for profile pictures',
+      migrate: (Database db) async {
+        final columns = await db.rawQuery(
+          'PRAGMA table_info(${DatabaseTables.tablePatients})',
+        );
+        final hasColumn = columns.any(
+          (c) => c['name'] == DatabaseTables.colPatientProfileImagePath,
+        );
+        if (!hasColumn) {
+          await db.execute('''
+            ALTER TABLE ${DatabaseTables.tablePatients}
+            ADD COLUMN ${DatabaseTables.colPatientProfileImagePath} TEXT;
+          ''');
+        }
       },
     ),
   ];

@@ -74,6 +74,7 @@ class DatabaseHelper {
         ${DatabaseTables.colPatientContactNumber} TEXT,
         ${DatabaseTables.colPatientEmergencyContact} TEXT,
         ${DatabaseTables.colPatientAllergies} TEXT,
+        ${DatabaseTables.colPatientProfileImagePath} TEXT,
         ${DatabaseTables.colPatientCreatedAt} TEXT NOT NULL,
         ${DatabaseTables.colPatientUpdatedAt} TEXT NOT NULL,
         FOREIGN KEY (${DatabaseTables.colPatientUserId}) 

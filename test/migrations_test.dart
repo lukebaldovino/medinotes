@@ -40,14 +40,15 @@ void main() {
     });
 
     test('throws a named error when a version step is missing', () {
-      // Asking to reach version 3 when 2 -> 3 is missing must fail loudly
+      // Asking to go one version past the newest shipped migration must fail loudly
+      const latest = DatabaseMigrations.latestVersion;
       expect(
-        () => DatabaseMigrations.buildPath(oldVersion: 1, newVersion: 3),
+        () => DatabaseMigrations.buildPath(oldVersion: 1, newVersion: latest + 1),
         throwsA(
           isA<StateError>().having(
             (e) => e.message,
             'message',
-            allOf(contains('Missing database migration'), contains('version 2')),
+            allOf(contains('Missing database migration'), contains('version $latest')),
           ),
         ),
       );

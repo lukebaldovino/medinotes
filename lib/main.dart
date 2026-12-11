@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_constants.dart';
 import 'core/database/database_helper.dart';
+import 'features/app_lock/providers/app_lock_provider.dart';
+import 'features/app_lock/widgets/app_lock_gate.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/role_selection_screen.dart';
 import 'features/doctor_dashboard/providers/doctor_dashboard_provider.dart';
@@ -33,6 +35,9 @@ class MediNotesApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(
           create: (_) => AuthProvider()..checkSession(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AppLockProvider()..initialize(),
         ),
         ChangeNotifierProvider(
           create: (_) => PatientProvider()..loadProfile(),
@@ -70,6 +75,9 @@ class MediNotesApp extends StatelessWidget {
             foregroundColor: AppColors.textPrimary,
             centerTitle: false,
           ),
+        ),
+        builder: (context, child) => AppLockGate(
+          child: child ?? const SizedBox.shrink(),
         ),
         home: const AuthWrapper(),
       ),

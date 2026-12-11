@@ -4,6 +4,7 @@ import 'package:open_filex/open_filex.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/storage/file_storage_service.dart';
 import '../../../core/widgets/category_badge.dart';
+import '../../app_lock/providers/app_lock_provider.dart';
 import '../providers/doctor_dashboard_provider.dart';
 
 class PatientRecordViewerScreen extends StatelessWidget {
@@ -281,6 +282,7 @@ class PatientRecordViewerScreen extends StatelessWidget {
                               onPressed: () async {
                                 final file = await FileStorageService.instance.resolveFile(record.filePath!);
                                 if (await file.exists()) {
+                                  if (context.mounted) context.skipNextAppLock();
                                   await OpenFilex.open(file.path);
                                 } else if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(

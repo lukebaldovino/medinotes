@@ -7,15 +7,30 @@ class FileStorageService {
   static final FileStorageService instance = FileStorageService._internal();
 
   static const String _recordsDirectoryName = 'medical_records_files';
+  static const String _profileImagesDirectoryName = 'profile_images';
+
+  /// Returns (and creates if needed) a managed subdirectory of the app documents directory.
+  Future<Directory> _getManagedDirectory(String name) async {
+    final appDocDir = await getApplicationDocumentsDirectory();
+    final dir = Directory(p.join(appDocDir.path, name));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
 
   /// Returns the base directory for storing managed records files.
-  Future<Directory> _getRecordsDirectory() async {
-    final appDocDir = await getApplicationDocumentsDirectory();
-    final recordsDir = Directory(p.join(appDocDir.path, _recordsDirectoryName));
-    if (!await recordsDir.exists()) {
-      await recordsDir.create(recursive: true);
-    }
-    return recordsDir;
+  Future<Directory> _getRecordsDirectory() => _getManagedDirectory(_recordsDirectoryName);
+
+  /// Copies a picked photo into managed storage as the patient's profile picture.
+  /// Every save gets a new timestamped name so Flutter's image cache never
+  /// shows a stale photo. Returns the *relative path* (e.g. `profile_images/avatar_123.jpg`).
+  Future<String> saveProfileImage({required File sourceFile}) async {
+    final dir = await _getManagedDirectory(_profileImagesDirectoryName);
+    final extension = p.extension(sourceFile.path).isEmpty ? '.jpg' : p.extension(sourceFile.path);
+    final fileName = 'avatar_${DateTime.now().millisecondsSinceEpoch}$extension';
+    await sourceFile.copy(p.join(dir.path, fileName));
+    return p.join(_profileImagesDirectoryName, fileName);
   }
 
   /// Copies a user-selected file into the managed application documents directory.
