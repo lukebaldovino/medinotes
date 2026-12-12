@@ -1,9 +1,12 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/custom_text_field.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../profile_photo/profile_photo_picker.dart';
 import '../providers/doctor_dashboard_provider.dart';
 import 'patient_record_viewer_screen.dart';
 
@@ -77,6 +80,52 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     }
   }
 
+  String _initialsFor(String? name) {
+    if (name == null) return 'Dr';
+    final clean = name
+        .replaceAll(RegExp(r'^(Dr\.|Dra\.)\s*', caseSensitive: false), '')
+        .split(',')
+        .first
+        .trim();
+    final parts = clean.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+    if (parts.isEmpty) return 'Dr';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  Future<void> _changeDoctorPhoto() async {
+    final provider = context.read<DoctorDashboardProvider>();
+    final action = await showProfilePhotoOptions(
+      context,
+      hasPhoto: provider.currentDoctorImagePath != null,
+    );
+    if (action == null || !mounted) return;
+
+    bool success;
+    if (action == ProfilePhotoAction.remove) {
+      success = await provider.updateProfilePhoto();
+    } else {
+      final cropped = await pickAndCropProfilePhoto(
+        context,
+        action == ProfilePhotoAction.camera ? ImageSource.camera : ImageSource.gallery,
+      );
+      if (cropped == null || !mounted) return;
+      success = await provider.updateProfilePhoto(newPhoto: cropped);
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Profile photo updated.'
+              : provider.photoErrorMessage ?? 'Failed to update profile photo.',
+        ),
+        backgroundColor: success ? AppColors.success : AppColors.error,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
@@ -127,16 +176,44 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.medical_services_rounded,
-                        size: 32,
-                        color: AppColors.secondary,
+                    GestureDetector(
+                      onTap: doctorProvider.isSavingPhoto ? null : _changeDoctorPhoto,
+                      child: Stack(
+                        children: [
+                          ProfileAvatar(
+                            radius: 30,
+                            initials: _initialsFor(doctorProvider.currentDoctorName),
+                            imagePath: doctorProvider.currentDoctorImagePath,
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.secondary,
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 1.5),
+                              ),
+                              child: doctorProvider.isSavingPhoto
+                                  ? const SizedBox(
+                                      width: 12,
+                                      height: 12,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.camera_alt_rounded,
+                                      size: 12,
+                                      color: Colors.white,
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -369,17 +446,14 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                             children: [
                               Row(
                                 children: [
-                                  CircleAvatar(
+                                  ProfileAvatar(
+                                    radius: 20,
+                                    initials: summary.patient.fullName.isNotEmpty
+                                        ? summary.patient.fullName[0].toUpperCase()
+                                        : 'P',
+                                    imagePath: summary.patient.profileImagePath,
                                     backgroundColor: AppColors.primaryContainer,
-                                    child: Text(
-                                      summary.patient.fullName.isNotEmpty
-                                          ? summary.patient.fullName[0].toUpperCase()
-                                          : 'P',
-                                      style: const TextStyle(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                                    foregroundColor: AppColors.primary,
                                   ),
                                   const SizedBox(width: 14),
                                   Expanded(

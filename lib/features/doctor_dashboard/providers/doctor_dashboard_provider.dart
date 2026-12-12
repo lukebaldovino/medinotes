@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/database/database_helper.dart';
 import '../../../core/database/database_tables.dart';
+import '../../../core/storage/file_storage_service.dart';
 import '../../../models/medical_record.dart';
 import '../../../models/patient.dart';
 
@@ -32,21 +35,29 @@ class SharedSessionSummary {
 
 class DoctorDashboardProvider with ChangeNotifier {
   final DatabaseHelper _dbHelper;
+  final FileStorageService _fileStorage;
 
   List<SharedSessionSummary> _activeSessions = [];
   bool _isLoading = false;
   String? _errorMessage;
   int? _currentDoctorId;
   String? _currentDoctorName;
+  String? _currentDoctorImagePath;
+  bool _isSavingPhoto = false;
+  String? _photoErrorMessage;
 
-  DoctorDashboardProvider({DatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+  DoctorDashboardProvider({DatabaseHelper? dbHelper, FileStorageService? fileStorage})
+      : _dbHelper = dbHelper ?? DatabaseHelper.instance,
+        _fileStorage = fileStorage ?? FileStorageService.instance;
 
   List<SharedSessionSummary> get activeSessions => _activeSessions;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   int? get currentDoctorId => _currentDoctorId;
   String? get currentDoctorName => _currentDoctorName;
+  String? get currentDoctorImagePath => _currentDoctorImagePath;
+  bool get isSavingPhoto => _isSavingPhoto;
+  String? get photoErrorMessage => _photoErrorMessage;
 
   /// Resolves the `doctors.id` and `doctors.full_name` linked to [userId].
   Future<int?> resolveDoctorForUser(String? userId) async {
@@ -56,7 +67,11 @@ class DoctorDashboardProvider with ChangeNotifier {
     final db = await _dbHelper.database;
     final rows = await db.query(
       DatabaseTables.tableDoctors,
-      columns: [DatabaseTables.colDoctorId, DatabaseTables.colDoctorFullName],
+      columns: [
+        DatabaseTables.colDoctorId,
+        DatabaseTables.colDoctorFullName,
+        DatabaseTables.colDoctorImagePath,
+      ],
       where: '${DatabaseTables.colDoctorUserId} = ?',
       whereArgs: [parsedUserId],
       limit: 1,
@@ -65,8 +80,56 @@ class DoctorDashboardProvider with ChangeNotifier {
     if (rows.isNotEmpty) {
       _currentDoctorId = rows.first[DatabaseTables.colDoctorId] as int?;
       _currentDoctorName = rows.first[DatabaseTables.colDoctorFullName] as String?;
+      _currentDoctorImagePath = rows.first[DatabaseTables.colDoctorImagePath] as String?;
     }
     return _currentDoctorId;
+  }
+
+  /// Sets the signed-in doctor's profile picture, or removes it when [newPhoto] is null.
+  /// The old file is deleted only after the database update succeeds.
+  Future<bool> updateProfilePhoto({File? newPhoto}) async {
+    final doctorId = _currentDoctorId;
+    if (doctorId == null) {
+      _photoErrorMessage = 'No doctor profile is linked to this account.';
+      notifyListeners();
+      return false;
+    }
+
+    _isSavingPhoto = true;
+    _photoErrorMessage = null;
+    notifyListeners();
+
+    final previousPath = _currentDoctorImagePath;
+    String? savedPath;
+
+    try {
+      if (newPhoto != null) {
+        savedPath = await _fileStorage.saveProfileImage(sourceFile: newPhoto);
+      }
+
+      final db = await _dbHelper.database;
+      await db.update(
+        DatabaseTables.tableDoctors,
+        {DatabaseTables.colDoctorImagePath: savedPath},
+        where: '${DatabaseTables.colDoctorId} = ?',
+        whereArgs: [doctorId],
+      );
+
+      _currentDoctorImagePath = savedPath;
+      if (previousPath != null && previousPath != savedPath) {
+        await _fileStorage.deleteFile(previousPath);
+      }
+      return true;
+    } catch (e) {
+      if (savedPath != null) {
+        await _fileStorage.deleteFile(savedPath);
+      }
+      _photoErrorMessage = 'Failed to update profile photo: $e';
+      return false;
+    } finally {
+      _isSavingPhoto = false;
+      notifyListeners();
+    }
   }
 
   Future<void> loadSharedRecordsForUser(String? userId) async {

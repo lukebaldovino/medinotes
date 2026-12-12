@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/empty_state_view.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../providers/patient_provider.dart';
+import '../../app_lock/widgets/app_lock_settings_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../sharing/screens/share_records_screen.dart';
 import '../widgets/allergy_card.dart';
@@ -95,16 +97,18 @@ class PatientProfileScreen extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        CircleAvatar(
-                          radius: 40,
-                          backgroundColor: AppColors.primary,
-                          child: Text(
-                            provider.initials,
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => EditProfileScreen(patient: patient),
+                              ),
+                            );
+                          },
+                          child: ProfileAvatar(
+                            radius: 40,
+                            initials: provider.initials,
+                            imagePath: patient.profileImagePath,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -189,6 +193,10 @@ class PatientProfileScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
+
+                  // Security (App Lock)
+                  const AppLockSettingsCard(),
                   const SizedBox(height: 24),
 
                   // Edit Profile Button

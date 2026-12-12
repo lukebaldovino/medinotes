@@ -1,16 +1,21 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import '../core/storage/file_storage_service.dart';
 import '../models/patient.dart';
 import '../repositories/patient_repository.dart';
 
 class PatientProvider with ChangeNotifier {
   final PatientRepository _repository;
+  final FileStorageService _fileStorage;
 
   Patient? _patient;
   bool _isLoading = false;
   String? _errorMessage;
 
-  PatientProvider({PatientRepository? repository})
-      : _repository = repository ?? SqlitePatientRepository();
+  PatientProvider({PatientRepository? repository, FileStorageService? fileStorage})
+      : _repository = repository ?? SqlitePatientRepository(),
+        _fileStorage = fileStorage ?? FileStorageService.instance;
 
   Patient? get patient => _patient;
   bool get isLoading => _isLoading;
@@ -67,17 +72,45 @@ class PatientProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> saveProfile(Patient patient) async {
+  /// Saves the profile. Pass [newPhoto] to replace the profile picture, or
+  /// [removePhoto] to clear it. The previous photo file is deleted only after
+  /// the database update succeeds, so a failed save never loses the old photo.
+  Future<bool> saveProfile(
+    Patient patient, {
+    File? newPhoto,
+    bool removePhoto = false,
+  }) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
+    final previousPhotoPath = _patient?.profileImagePath;
+    String? savedPhotoPath;
+
     try {
-      _patient = await _repository.savePatient(patient);
+      var toSave = patient;
+      if (newPhoto != null) {
+        savedPhotoPath = await _fileStorage.saveProfileImage(sourceFile: newPhoto);
+        toSave = toSave.copyWith(profileImagePath: savedPhotoPath);
+      } else if (removePhoto) {
+        toSave = toSave.copyWith(clearProfileImagePath: true);
+      }
+
+      _patient = await _repository.savePatient(toSave);
+
+      final currentPhotoPath = _patient?.profileImagePath;
+      if (previousPhotoPath != null && previousPhotoPath != currentPhotoPath) {
+        await _fileStorage.deleteFile(previousPhotoPath);
+      }
+
       _isLoading = false;
       notifyListeners();
       return true;
     } catch (e) {
+      // Don't leave an orphaned copy behind if the database write failed.
+      if (savedPhotoPath != null) {
+        await _fileStorage.deleteFile(savedPhotoPath);
+      }
       _errorMessage = 'Failed to save patient profile: $e';
       _isLoading = false;
       notifyListeners();

@@ -21,6 +21,7 @@ class DatabaseTables {
   static const String colPatientContactNumber = 'contact_number';
   static const String colPatientEmergencyContact = 'emergency_contact';
   static const String colPatientAllergies = 'allergies';
+  static const String colPatientProfileImagePath = 'profile_image_path';
   static const String colPatientCreatedAt = 'created_at';
   static const String colPatientUpdatedAt = 'updated_at';
 

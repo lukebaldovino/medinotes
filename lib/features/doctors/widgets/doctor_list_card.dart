@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../models/doctor.dart';
 
 class DoctorListCard extends StatelessWidget {
@@ -55,17 +56,12 @@ class DoctorListCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Doctor Avatar
-                CircleAvatar(
+                ProfileAvatar(
                   radius: 28,
+                  initials: _getInitials(doctor.fullName),
+                  imagePath: doctor.imagePath,
                   backgroundColor: AppColors.primaryContainer,
-                  child: Text(
-                    _getInitials(doctor.fullName),
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
+                  foregroundColor: AppColors.primary,
                 ),
                 const SizedBox(width: 14),
 

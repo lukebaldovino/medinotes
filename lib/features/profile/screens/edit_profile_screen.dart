@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -5,8 +8,10 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/custom_text_field.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../models/patient.dart';
 import '../../../providers/patient_provider.dart';
+import '../../profile_photo/profile_photo_picker.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Patient? patient;
@@ -29,6 +34,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String _selectedSex = 'Male';
   String? _selectedBloodType;
   DateTime? _selectedDate;
+
+  // Profile photo changes are staged here and only written on Save.
+  File? _pickedPhoto;
+  bool _removePhoto = false;
+
+  bool get _hasPhoto =>
+      _pickedPhoto != null ||
+      (!_removePhoto && (widget.patient?.profileImagePath?.isNotEmpty ?? false));
 
   @override
   void initState() {
@@ -92,6 +105,60 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Future<void> _changePhoto() async {
+    final action = await showProfilePhotoOptions(context, hasPhoto: _hasPhoto);
+    if (action == null || !mounted) return;
+
+    if (action == ProfilePhotoAction.remove) {
+      setState(() {
+        _pickedPhoto = null;
+        _removePhoto = true;
+      });
+      return;
+    }
+
+    final cropped = await pickAndCropProfilePhoto(
+      context,
+      action == ProfilePhotoAction.camera ? ImageSource.camera : ImageSource.gallery,
+    );
+    if (cropped == null || !mounted) return;
+    setState(() {
+      _pickedPhoto = cropped;
+      _removePhoto = false;
+    });
+  }
+
+  Widget _buildPhotoPicker(String initials) {
+    return Center(
+      child: GestureDetector(
+        onTap: _changePhoto,
+        child: Stack(
+          children: [
+            ProfileAvatar(
+              radius: 48,
+              initials: initials,
+              previewFile: _pickedPhoto,
+              imagePath: _removePhoto ? null : widget.patient?.profileImagePath,
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: const Icon(Icons.camera_alt_rounded, size: 16, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -105,12 +172,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       contactNumber: _contactController.text.trim().isEmpty ? null : _contactController.text.trim(),
       emergencyContact: _emergencyController.text.trim().isEmpty ? null : _emergencyController.text.trim(),
       allergies: _allergiesController.text.trim().isEmpty ? null : _allergiesController.text.trim(),
+      profileImagePath: widget.patient?.profileImagePath,
       createdAt: widget.patient?.createdAt ?? now,
       updatedAt: now,
     );
 
     final provider = context.read<PatientProvider>();
-    final success = await provider.saveProfile(patient);
+    final success = await provider.saveProfile(
+      patient,
+      newPhoto: _pickedPhoto,
+      removePhoto: _removePhoto,
+    );
 
     if (!mounted) return;
 
@@ -163,6 +235,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Profile Photo
+              _buildPhotoPicker(context.watch<PatientProvider>().initials),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: _changePhoto,
+                  child: Text(_hasPhoto ? 'Change Photo' : 'Add Photo'),
+                ),
+              ),
+              const SizedBox(height: 8),
+
               // Basic Information Section
               const Text(
                 'Personal Information',

@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/storage/file_storage_service.dart';
+import '../../app_lock/providers/app_lock_provider.dart';
 
 class AttachmentPreviewCard extends StatefulWidget {
   final File? localFile;
@@ -105,6 +106,7 @@ class _AttachmentPreviewCardState extends State<AttachmentPreviewCard> {
       return;
     }
 
+    context.skipNextAppLock();
     try {
       final result = await OpenFilex.open(_resolvedFile!.path);
       if (result.type != ResultType.done && mounted) {

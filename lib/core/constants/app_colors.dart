@@ -3,15 +3,16 @@ import 'package:material_ui/material_ui.dart';
 class AppColors {
   AppColors._();
 
-  // Primary medical palette
-  static const Color primary = Color(0xFF0F766E); // Teal 700
-  static const Color primaryLight = Color(0xFF14B8A6); // Teal 500
-  static const Color primaryContainer = Color(0xFFCCFBF1); // Teal 100
+  // Brand palette (sampled from the MediNotes logo)
+  static const Color primary = Color(0xFF005CC4); // Logo blue
+  static const Color primaryLight = Color(0xFF44A4FC); // Logo sky blue
+  static const Color primaryContainer = Color(0xFFDCEBFF); // Blue tint
   static const Color onPrimary = Colors.white;
 
   // Secondary & Accents
-  static const Color secondary = Color(0xFF0369A1); // Sky 700
-  static const Color secondaryContainer = Color(0xFFE0F2FE); // Sky 100
+  static const Color secondary = Color(0xFF0B8A3E); // Deep logo green (readable text)
+  static const Color secondaryContainer = Color(0xFFDDF6E7); // Green tint
+  static const Color brandGreen = Color(0xFF0CBC54); // Logo green (fills & highlights)
   static const Color accent = Color(0xFFF59E0B); // Amber 500
 
   // Background & Surfaces

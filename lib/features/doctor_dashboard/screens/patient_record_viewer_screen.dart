@@ -4,6 +4,8 @@ import 'package:open_filex/open_filex.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/storage/file_storage_service.dart';
 import '../../../core/widgets/category_badge.dart';
+import '../../../core/widgets/profile_avatar.dart';
+import '../../app_lock/providers/app_lock_provider.dart';
 import '../providers/doctor_dashboard_provider.dart';
 
 class PatientRecordViewerScreen extends StatelessWidget {
@@ -66,17 +68,12 @@ class PatientRecordViewerScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        CircleAvatar(
+                        ProfileAvatar(
                           radius: 26,
+                          initials: patient.fullName.isNotEmpty ? patient.fullName[0].toUpperCase() : 'P',
+                          imagePath: patient.profileImagePath,
                           backgroundColor: AppColors.primaryContainer,
-                          child: Text(
-                            patient.fullName.isNotEmpty ? patient.fullName[0].toUpperCase() : 'P',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
+                          foregroundColor: AppColors.primary,
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -248,25 +245,22 @@ class PatientRecordViewerScreen extends StatelessWidget {
                             ),
                           ],
                           const SizedBox(height: 10),
-                          Row(
+                          // Wrap (not Row) so a long doctor + facility name flows onto
+                          // a second line instead of overflowing the card.
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
                             children: [
-                              if (record.doctorName != null && record.doctorName!.isNotEmpty) ...[
-                                const Icon(Icons.person_outline_rounded, size: 14, color: AppColors.textMuted),
-                                const SizedBox(width: 4),
-                                Text(
-                                  record.doctorName!,
-                                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                              if (record.doctorName != null && record.doctorName!.isNotEmpty)
+                                _MetaChip(
+                                  icon: Icons.person_outline_rounded,
+                                  text: record.doctorName!,
                                 ),
-                                const SizedBox(width: 12),
-                              ],
-                              if (record.facilityName != null && record.facilityName!.isNotEmpty) ...[
-                                const Icon(Icons.local_hospital_outlined, size: 14, color: AppColors.textMuted),
-                                const SizedBox(width: 4),
-                                Text(
-                                  record.facilityName!,
-                                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                              if (record.facilityName != null && record.facilityName!.isNotEmpty)
+                                _MetaChip(
+                                  icon: Icons.local_hospital_outlined,
+                                  text: record.facilityName!,
                                 ),
-                              ],
                             ],
                           ),
                           if (record.hasAttachment) ...[
@@ -281,6 +275,7 @@ class PatientRecordViewerScreen extends StatelessWidget {
                               onPressed: () async {
                                 final file = await FileStorageService.instance.resolveFile(record.filePath!);
                                 if (await file.exists()) {
+                                  if (context.mounted) context.skipNextAppLock();
                                   await OpenFilex.open(file.path);
                                 } else if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -302,6 +297,33 @@ class PatientRecordViewerScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Small icon + text label that shrinks with an ellipsis if it is too wide.
+class _MetaChip extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _MetaChip({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: AppColors.textMuted),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+        ),
+      ],
     );
   }
 }

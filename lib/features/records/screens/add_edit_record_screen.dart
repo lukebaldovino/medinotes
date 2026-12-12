@@ -13,6 +13,7 @@ import '../../../core/storage/file_storage_service.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../models/medical_record.dart';
 import '../../../providers/record_provider.dart';
+import '../../app_lock/providers/app_lock_provider.dart';
 import '../widgets/attachment_preview_card.dart';
 
 class AddEditRecordScreen extends StatefulWidget {
@@ -134,6 +135,7 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
   }
 
   Future<void> _pickPdf() async {
+    context.skipNextAppLock();
     try {
       final picked = await FilePicker.pickFile(
         type: FileType.custom,
@@ -164,6 +166,7 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    context.skipNextAppLock();
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(

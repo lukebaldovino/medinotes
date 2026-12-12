@@ -33,6 +33,25 @@ void main() {
       expect(fromMap.allergies, 'Penicillin, Peanuts');
     });
 
+    test('Patient profileImagePath round-trips and can be cleared', () {
+      final patient = Patient(
+        id: 2,
+        fullName: 'Ana Reyes',
+        birthDate: '1998-02-01',
+        sex: 'Female',
+        profileImagePath: 'profile_images/avatar_1.jpg',
+        createdAt: '2026-11-18T10:00:00Z',
+        updatedAt: '2026-11-18T10:00:00Z',
+      );
+
+      final fromMap = Patient.fromMap(patient.toMap());
+      expect(fromMap.profileImagePath, 'profile_images/avatar_1.jpg');
+
+      // Passing null keeps the photo; clearProfileImagePath removes it.
+      expect(fromMap.copyWith(fullName: 'Ana R.').profileImagePath, 'profile_images/avatar_1.jpg');
+      expect(fromMap.copyWith(clearProfileImagePath: true).profileImagePath, isNull);
+    });
+
     test('MedicalRecord toMap and fromMap works correctly', () {
       final record = MedicalRecord(
         id: 10,
